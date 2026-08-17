@@ -1,0 +1,71 @@
+
+package main
+
+import (
+	"fmt"
+	"log"
+	"os"
+	"strings"
+
+	"github.com/razvandimescu/gopdf/pdf"
+)
+
+func main() {
+	inputFile := "logaramankd_resume.pdf"
+	outputFile := "resume_coordinates.txt"
+
+	doc, err := pdf.OpenFile(inputFile)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	file, err := os.Create(outputFile)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer file.Close()
+
+	fmt.Fprintln(file, "PDF TEXT + COORDINATES")
+
+	for pageNumber := 0; pageNumber < doc.NumPages(); pageNumber++ {
+
+		page := doc.Page(pageNumber)
+
+		fmt.Fprintln(file)
+		fmt.Fprintf(file, "PAGE %d\n", pageNumber+1)
+
+		spans, err := page.TextSpans()
+		if err != nil {
+			fmt.Fprintf(
+				file,
+				"ERROR extracting page %d: %v\n",
+				pageNumber+1,
+				err,
+			)
+			continue
+		}
+
+		for _, span := range spans {
+
+			text := strings.TrimSpace(span.Text)
+
+			if text == "" {
+				continue
+			}
+
+			fmt.Fprintf(
+				file,
+				"TEXT: %q | X: %.2f | Y: %.2f | END_X: %.2f | FONT: %s | SIZE: %.2f\n",
+				text,
+				span.X,
+				span.Y,
+				span.EndX,
+				span.Font,
+				span.FontSize,
+			)
+		}
+	}
+
+	fmt.Println("Extraction completed.")
+	fmt.Println("Output:", outputFile)
+}
